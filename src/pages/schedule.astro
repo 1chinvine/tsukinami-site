@@ -1081,10 +1081,31 @@ const [
                       item.date
                     );
 
+                  const calendarUrl =
+                    createScheduleCalendarUrl(
+                      item
+                    );
+
+                  const mapUrl =
+                    item.venue
+                      ? createGoogleMapsUrl(
+                          item.venue
+                        )
+                      : null;
+
                   const typeLabel =
                     getTypeLabel(
                       item.type
                     );
+
+                  const hasTicketPurchase =
+                    !item.isTicket &&
+                    (
+                      item.type === 'LIVE' ||
+                      item.type === 'EVENT'
+                    ) &&
+                    Boolean(item.ticketStart) &&
+                    Boolean(item.ticketUrl);
 
                   return (
                     <article
@@ -1140,13 +1161,37 @@ const [
                               <>
 
                                 {item.venue && (
-                                  <p>
-                                    <span>
-                                      VENUE
-                                    </span>
+                                  <div class="venue-row">
 
-                                    {item.venue}
-                                  </p>
+                                    <p>
+                                      <span>
+                                        VENUE
+                                      </span>
+
+                                      {item.venue}
+                                    </p>
+
+                                    {mapUrl && (
+                                      <a
+                                        class="map-link"
+                                        href={mapUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title="Google Mapsで開く"
+                                        aria-label={`${item.venue}をGoogle Mapsで開く`}
+                                      >
+                                        <img
+                                          src="/images/icons/googlemaps.svg"
+                                          alt=""
+                                        />
+
+                                        <span>
+                                          MAP
+                                        </span>
+                                      </a>
+                                    )}
+
+                                  </div>
                                 )}
 
                                 {item.time && (
@@ -1183,6 +1228,52 @@ const [
 
                       </div>
 
+                      {(hasTicketPurchase || calendarUrl) && (
+                        <div class="calendar-action">
+
+                          {hasTicketPurchase && (
+                            <a
+                              class="ticket-link ticket-purchase"
+                              href={item.ticketUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="チケットを購入"
+                              data-ticket-start={item.ticketStart}
+                              hidden
+                            >
+                              <img
+                                src="/images/icons/ticket.svg"
+                                alt=""
+                              />
+
+                              <span>
+                                購入
+                              </span>
+                            </a>
+                          )}
+
+                          {calendarUrl && (
+                            <a
+                              class="calendar-link"
+                              href={calendarUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Google Calendarに追加"
+                            >
+                              <img
+                                src="/images/icons/googlecalendar.svg"
+                                alt=""
+                              />
+
+                              <span>
+                                追加
+                              </span>
+                            </a>
+                          )}
+
+                        </div>
+                      )}
+
                     </article>
                   );
                 }
@@ -1206,9 +1297,24 @@ const [
     calendarItems,
     initialYear,
     initialMonth,
-    today,
   }}
 >
+  // 今日の日付はビルド時ではなく、閲覧時の日本時間で判定する。
+  const todayFormatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+
+  const getBrowserTodayJST = () => {
+    const parts = todayFormatter.formatToParts(new Date());
+    const get = (type) => parts.find((part) => part.type === type)?.value;
+    return `${get('year')}-${get('month')}-${get('day')}`;
+  };
+
+  let today = getBrowserTodayJST();
+
   const monthNames = [
     'JANUARY',
     'FEBRUARY',
@@ -1550,7 +1656,7 @@ const [
 
               const targets =
                 [
-                  ...scheduleElements,
+                  ...document.querySelectorAll('.schedule-item'),
                 ].filter(
                   (item) =>
                     !item.hidden &&
@@ -1762,11 +1868,56 @@ const [
       }
     );
 
+  // 日付のある予定を現在の日本時間で振り分け直す。
+  const datedElements = [
+    ...[...scheduleElements].filter((item) => item.dataset.date && !item.classList.contains('past-item')),
+    ...[...scheduleElements].filter((item) => item.dataset.date && item.classList.contains('past-item')).reverse(),
+  ].sort((a, b) => a.dataset.date.localeCompare(b.dataset.date));
+
+  const regroupSchedule = () => {
+    const upcomingList = upcomingSection?.querySelector('.schedule-list');
+    const pastList = pastSection?.querySelector('.schedule-list');
+    if (!upcomingList || !pastList) return;
+
+    // 同日の並び順も元の仕様（PASTは逆順）に合わせる。
+    const ordered = datedElements;
+    const upcoming = ordered.filter((item) => item.dataset.date >= today);
+    const past = ordered.filter((item) => item.dataset.date < today).reverse();
+    upcoming.forEach((item) => {
+      item.classList.remove('past-item');
+      upcomingList.appendChild(item);
+    });
+    past.forEach((item) => {
+      item.classList.add('past-item');
+      pastList.appendChild(item);
+    });
+  };
+
+  regroupSchedule();
+  const firstUpcomingDate = [...calendarItems]
+    .map((item) => item.date)
+    .filter((date) => date >= today)
+    .sort()[0] || today;
+  [displayYear, displayMonth] = firstUpcomingDate.split('-').map(Number);
+
   updateTicketPurchaseLinks();
-
   updateSections();
-
   renderCalendar();
+
+  // ページを開いたまま日付が変わった場合にも更新する。
+  const refreshToday = () => {
+    const nextToday = getBrowserTodayJST();
+    if (nextToday === today) return;
+    today = nextToday;
+    regroupSchedule();
+    updateSections();
+    renderCalendar();
+  };
+  window.setInterval(refreshToday, 15000);
+  window.addEventListener('pageshow', refreshToday);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshToday();
+  });
 </script>
 
 <style>
@@ -2160,6 +2311,15 @@ const [
   }
 
   .schedule-item[hidden] {
+    display: none;
+  }
+
+  .past-item .venue-row {
+    display: block;
+  }
+
+  .past-item .calendar-action,
+  .past-item .map-link {
     display: none;
   }
 
