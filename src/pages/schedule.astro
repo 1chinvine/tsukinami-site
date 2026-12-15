@@ -334,11 +334,6 @@ const datedScheduleItems =
     (item) => Boolean(item.date)
   );
 
-const undatedItems =
-  scheduleItems.filter(
-    (item) => !item.date
-  );
-
 /* =========================
    UPCOMING / PAST
 ========================= */
@@ -942,114 +937,6 @@ const [
         </section>
 
         <!-- =====================
-             DATE TBD
-        ====================== -->
-
-        {undatedItems.length > 0 && (
-          <section
-            class="schedule-section undated"
-            id="undated-section"
-          >
-            <div class="section-heading">
-              <p>DATE TBD</p>
-
-              <span id="undated-count">
-                {undatedItems.length} EVENTS
-              </span>
-            </div>
-
-            <div class="schedule-list">
-              {undatedItems.map((item) => {
-                const mapUrl = item.venue
-                  ? createGoogleMapsUrl(item.venue)
-                  : null;
-
-                const typeLabel =
-                  getTypeLabel(item.type);
-
-                return (
-                  <article
-                    id={item.id}
-                    class="schedule-item undated-item"
-                    data-type={item.type}
-                    data-date=""
-                  >
-                    <div class="date date-tbd">
-                      <span class="date-main">
-                        TBD
-                      </span>
-
-                      <span class="date-weekday">
-                        日付未確認
-                      </span>
-                    </div>
-
-                    <div class="event-info">
-                      {typeLabel && (
-                        <span
-                          class={`event-tag tag-${item.type.toLowerCase()}`}
-                        >
-                          {typeLabel}
-                        </span>
-                      )}
-
-                      <h2>{item.title}</h2>
-
-                      <div class="event-meta">
-                        {item.venue && (
-                          <div class="venue-row">
-                            <p>
-                              <span>VENUE</span>
-                              {item.venue}
-                            </p>
-
-                            {mapUrl && (
-                              <a
-                                class="map-link"
-                                href={mapUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Google Mapsで開く"
-                                aria-label={`${item.venue}をGoogle Mapsで開く`}
-                              >
-                                <img
-                                  src="/images/icons/googlemaps.svg"
-                                  alt=""
-                                />
-
-                                <span>MAP</span>
-                              </a>
-                            )}
-                          </div>
-                        )}
-
-                        {item.time && (
-                          <p>
-                            <span>TIME</span>
-                            {item.time}
-                          </p>
-                        )}
-                      </div>
-
-                      {item.url && (
-                        <a
-                          class="official-link"
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          公式情報 →
-                        </a>
-                      )}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        <!-- =====================
              PAST
         ====================== -->
 
@@ -1379,11 +1266,6 @@ const [
       'past-section'
     );
 
-  const undatedSection =
-    document.getElementById(
-      'undated-section'
-    );
-
   const upcomingCount =
     document.getElementById(
       'upcoming-count'
@@ -1392,11 +1274,6 @@ const [
   const pastCount =
     document.getElementById(
       'past-count'
-    );
-
-  const undatedCount =
-    document.getElementById(
-      'undated-count'
     );
 
   const pad = (number) =>
@@ -1711,9 +1588,6 @@ const [
       let pastVisible =
         0;
 
-      let undatedVisible =
-        0;
-
       scheduleElements.forEach(
         (item) => {
 
@@ -1745,14 +1619,6 @@ const [
           ) {
             pastVisible++;
           }
-
-          if (
-            item.closest(
-              '#undated-section'
-            )
-          ) {
-            undatedVisible++;
-          }
         }
       );
 
@@ -1766,11 +1632,6 @@ const [
           `${pastVisible} EVENTS`;
       }
 
-      if (undatedCount) {
-        undatedCount.textContent =
-          `${undatedVisible} EVENTS`;
-      }
-
       if (upcomingSection) {
         upcomingSection.hidden =
           upcomingVisible === 0;
@@ -1779,11 +1640,6 @@ const [
       if (pastSection) {
         pastSection.hidden =
           pastVisible === 0;
-      }
-
-      if (undatedSection) {
-        undatedSection.hidden =
-          undatedVisible === 0;
       }
     };
 
